@@ -20,12 +20,12 @@ setup(
     # Versions should comply with PEP440.  For a discussion on single-sourcing
     # the version across setup.py and the project code, see
     # http://packaging.python.org/en/latest/tutorial.html#version
-    version="1.8.0",
+    version="1.0.0",
     description="""FAIR Data Point""",
     long_description=long_description,
     long_description_content_type="text/markdown",
     # The project's main homepage.
-    url="https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint",
+    url="https://github.com/Health-RI/healthri-ckanext-fairdatapoint",
     # Author details
     author="""Health-RI""",
     author_email="""servicedesk@health-ri.nl""",

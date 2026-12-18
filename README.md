@@ -5,12 +5,10 @@ SPDX-FileContributor: 2024 Stichting Health-RI
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-[![REUSE status](https://api.reuse.software/badge/github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint)](https://api.reuse.software/info/github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint)
-[![Tests](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint/actions/workflows/test.yml/badge.svg)](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint/actions/workflows/test.yml)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=GenomicDataInfrastructure_gdi-userportal-ckanext-fairdatapoint&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=GenomicDataInfrastructure_gdi-userportal-ckanext-fairdatapoint)
-[![Release](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint/actions/workflows/release.yml/badge.svg)](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint/actions/workflows/release.yml)
-[![Main](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint/actions/workflows/main.yml/badge.svg)](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint/actions/workflows/main.yml)
-[![GitHub contributors](https://img.shields.io/github/contributors/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint)](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint/graphs/contributors)
+[![Tests](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/test.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/test.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Health-RI_healthri-ckanext-fairdatapoint&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Health-RI_healthri-ckanext-fairdatapoint)
+[![Release](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/release.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/release.yml)
+[![GitHub contributors](https://img.shields.io/github/contributors/Health-RI/healthri-ckanext-fairdatapoint)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/graphs/contributors)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
 
 # ckanext-fairdatapoint
@@ -28,7 +26,7 @@ The harvester runs in three stages. Each of these stages can be modified.
 ### Selecting the metadata profile of a source
 
 A harvest source picks one of the metadata profiles the deployment enables (`GDI_METADATA_PROFILES`; see
-`docs/metadata-profiles.md` in `gdi-userportal-ckan-docker`) in its configuration:
+`docs/metadata-profiles.md` in `healthri-ckan-docker`) in its configuration:
 
 ```json
 {
@@ -124,7 +122,7 @@ Compatibility with core CKAN versions:
 
 ## Installation
 
-To install gdi-userportal-ckanext-fairdatapoint:
+To install healthri-ckanext-fairdatapoint:
 
 1. Activate your CKAN virtual environment, for example:
 
@@ -132,8 +130,8 @@ To install gdi-userportal-ckanext-fairdatapoint:
 
 2. Clone the source and install it on the virtualenv
 
-    git clone https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint.git
-    cd gdi-userportal-ckanext-fairdatapoint
+    git clone https://github.com/Health-RI/healthri-ckanext-fairdatapoint.git
+    cd healthri-ckanext-fairdatapoint
     pip install -e .
     pip install -r requirements.txt
 
@@ -207,19 +205,19 @@ in the same harvest run.
 To install ckanext-fairdatapoint for development, activate your CKAN virtualenv and
 do:
 
-    git clone https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint.git
-    cd gdi-userportal-ckanext-fairdatapoint
+    git clone https://github.com/Health-RI/healthri-ckanext-fairdatapoint.git
+    cd healthri-ckanext-fairdatapoint
     pip install -e .
     pip install -r dev-requirements.txt
 
 Fairdatapoint plugin depends on `ckanext-scheming`, `ckanext-harvest` and `ckanext-dcat` (the
-[GDI User Portal fork](https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-dcat), not the upstream
+[Health-RI fork](https://github.com/Health-RI/healthri-ckanext-dcat), not the upstream
 one). Make sure these are installed, otherwise run:
 
 ```commandline
 pip install -e 'git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0#egg=ckanext-scheming[requirements]'
 pip install -e 'git+https://github.com/ckan/ckanext-harvest.git@v1.6.1#egg=ckanext-harvest[requirements]'
-pip install -e 'git+https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-dcat.git@v2.5.1#egg=ckanext-dcat'
+pip install -e 'git+https://github.com/Health-RI/healthri-ckanext-dcat.git@v1.0.0#egg=ckanext-dcat'
 pip install -r "${PIP_SRC:-$VIRTUAL_ENV/src}/ckanext-dcat/requirements.txt"
 ```
 
