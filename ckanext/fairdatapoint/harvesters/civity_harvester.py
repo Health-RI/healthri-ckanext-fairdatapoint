@@ -26,6 +26,7 @@ from ckanext.dcat.harvesters.rdf import drops_invalid_values
 from ckanext.dcat.metadata_profiles import MetadataProfileError
 from ckanext.fairdatapoint.harvesters.domain.identifier import Identifier
 from ckanext.fairdatapoint.run_scope import start_run
+from ckanext.fairdatapoint.schema_fields import drop_fields_not_in_the_schema
 from ckanext.harvest.harvesters import HarvesterBase
 from ckanext.harvest.model import HarvestObject
 from ckanext.harvest.model import HarvestObjectExtra as HOExtra
@@ -447,6 +448,11 @@ class CivityHarvester(HarvesterBase):
 
         # Variable for the new or existing package ID
         package_id = None
+
+        # A series may be described with more than the model of a series has (a contact point, a creator, ...).
+        # CKAN refuses a list of dicts it has no field for, which would fail the series: it is imported without them.
+        if datatype == "dataseries":
+            drop_fields_not_in_the_schema(package_dict, package_dict.get("type") or "dataset_series")
 
         # The package and its resources are saved in separate steps
         resources = package_dict.pop("resources")

@@ -342,3 +342,59 @@ def test_import_stage_dataset_links_to_existing_series(configurable_harvester, h
         assert converter.call_args.kwargs["series_mapping"] == {dataseries_guid: {"id": "series-xyz"}}
         assert any("harvest_source_id" in str(call.args[0]) for call in mock_query.filter.call_args_list)
         mock_session.commit.assert_called()
+
+
+# A series the FDP describes with more than the model of a series has must still be imported.
+SERIES_FIELDS = {"dataset_fields": [{"field_name": "title_translated"}, {"field_name": "contact"}]}
+
+
+def _series_package():
+    return {
+        "type": "dataset_series",
+        "title": "A series",
+        "name": "a-series",
+        "owner_org": "org-id",
+        "resources": [],
+        "contact": [{"name": "Someone"}],
+        "creator": [{"name": "Not in the model"}],
+    }
+
+
+def _import_with_schema(configurable_harvester, harvest_object, package):
+    harvester = configurable_harvester("<rdf/>", package)
+    harvester._save_object_error = MagicMock()
+    harvester._create_or_update_package = MagicMock(return_value="pkg-123")
+    harvester._create_resources = MagicMock(return_value=True)
+    harvester._find_package_to_adopt = MagicMock(return_value=None)
+    harvester._get_user_name = MagicMock(return_value="test-user")
+    harvest_object.content = "<rdf>dummy content</rdf>"
+    with patch("ckanext.fairdatapoint.harvesters.civity_harvester.model"), patch(
+        "ckanext.fairdatapoint.schema_fields.toolkit.get_action",
+        return_value=MagicMock(return_value=SERIES_FIELDS),
+    ):
+        return harvester, harvester.import_stage(harvest_object)
+
+
+def test_import_stage_series_is_imported_without_the_fields_the_schema_has_no_place_for(
+    configurable_harvester, harvest_object
+):
+    harvest_object.guid = "dataseries=https://fdp.example.org/DatasetSeries/xyz"
+
+    harvester, result = _import_with_schema(configurable_harvester, harvest_object, _series_package())
+
+    assert result is True
+    saved = harvester._create_or_update_package.call_args.args[0]
+    assert "creator" not in saved
+    assert saved["contact"] == [{"name": "Someone"}]
+    harvester._save_object_error.assert_not_called()
+
+
+def test_import_stage_dataset_is_not_changed_by_the_series_schema(configurable_harvester, harvest_object):
+    package = _series_package()
+    package["type"] = "dataset"
+
+    harvester, result = _import_with_schema(configurable_harvester, harvest_object, package)
+
+    assert result is True
+    saved = harvester._create_or_update_package.call_args.args[0]
+    assert saved["creator"] == [{"name": "Not in the model"}]
