@@ -58,6 +58,8 @@ A harvest source picks one of the metadata profiles the deployment enables (`GDI
   report it.
 - A dataset is linked to the dataset series that the same source imported. A series that this source has not imported
   yet, or at all, is named in a WARNING in the log, and the link is made on the harvest that finds the series.
+- A series is imported with the fields its schema has. A list of dicts the schema has no field for (a contact point, a
+  creator, ...) would make CKAN refuse the series, so it is left out and named in an INFO line in the log.
 
 The older `profile` key is legacy but still supported, as an explicit override. It is a chain of RDF profile names
 separated by spaces or commas (for example `"fairdatapoint_dcat_ap euro_dcat_ap_nl"`), read the way ckanext-dcat reads
