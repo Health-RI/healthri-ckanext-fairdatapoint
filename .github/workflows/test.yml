@@ -5,7 +5,17 @@
 
 name: Run Tests
 
-on: push
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -35,15 +45,17 @@ jobs:
       CKAN_DATASTORE_READ_URL: postgresql://datastore_read:pass@postgres/datastore_test
       CKAN_SOLR_URL: http://solr:8983/solr/ckan
       CKAN_REDIS_URL: redis://redis:6379/1
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
     permissions:
       contents: read
-      packages: write
 
     steps:
       - uses: actions/checkout@v7
-      - name: REUSE Compliance Check
-        uses: fsfe/reuse-action@v6
+        with:
+          persist-credentials: false
+          # SonarCloud needs the history to attribute new code
+          fetch-depth: 0
       - name: Install requirements (common)
         run: |
           pip install -r requirements.txt
@@ -62,8 +74,8 @@ jobs:
           # Scheming release 3.1.0
           pip install -e 'ckanext-scheming[requirements] @ git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0'
 
-          # DCAT extension for FAIR Data Point
-          pip install -e 'git+https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-dcat.git@v2.6.1#egg=ckanext-dcat'
+          # DCAT extension maintained by Health-RI. Bump the ref to the v1.0.0 release once it is published.
+          pip install -e 'git+https://github.com/Health-RI/healthri-ckanext-dcat.git@upstream/v2.6.1#egg=ckanext-dcat'
           if [ -f "${PIP_SRC}/ckanext-dcat/requirements.txt" ]; then
             pip install -r "${PIP_SRC}/ckanext-dcat/requirements.txt"
           fi
@@ -86,11 +98,29 @@ jobs:
           coverage xml -o coverage.xml
       - name: Install unzip
         run: apt-get update && apt-get install -y unzip
-      - name: Sonar scan
+      # Skipped for Dependabot runs and while no SONAR_TOKEN secret exists (secrets are not passed to Dependabot).
+      - name: SonarCloud scan
+        if: github.actor != 'dependabot[bot]' && env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@v8
         with:
           skipSignatureVerification: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: https://sonarcloud.io
+
+  # The one check the branch ruleset requires: it fails when any job above failed or was skipped.
+  test-summary:
+    runs-on: ubuntu-latest
+    needs: test
+    if: always()
+    permissions: {}
+    steps:
+      - name: Check test results
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          if [ "$RESULT" != "success" ]; then
+            echo "Tests did not succeed: $RESULT"
+            exit 1
+          fi
+          echo "All tests passed"

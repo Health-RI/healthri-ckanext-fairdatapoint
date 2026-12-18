@@ -1,99 +1,80 @@
 # SPDX-FileCopyrightText: 2024 Stichting Health-RI
 # SPDX-FileContributor: 2024 PNED G.I.E.
 #
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: AGPL-3.0-only
 
-name: Publish release
+name: Release
 
+# A release is a version tag. Push `vX.Y.Z` (after setting the same version in setup.py) and this workflow
+# checks the license compliance, then creates the GitHub release, whose generated notes are the changelog.
+# This extension has no image of its own: healthri-ckan-docker installs it from the tag.
+#
+# A manual run (Actions > Release > Run workflow) only runs the checks and publishes nothing.
 on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version increment (major, minor, patch)'
-        required: true
-        default: 'patch'
+
+permissions: {}
+
+# One release at a time, and a running release is never cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   ort:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: oss-review-toolkit/ort-ci-github-action@v1
         with:
           allow-dynamic-versions: "true"
           fail-on: "issues"
           run: "cache-dependencies,cache-scan-results,labels,analyzer,evaluator,advisor,reporter,upload-results"
 
-  versioning:
+  version:
+    name: Tag matches setup.py
     runs-on: ubuntu-latest
-    needs: ort
-    outputs:
-      new_tag: ${{ steps.tagging.outputs.new_tag }}
+    permissions:
+      contents: read
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-
-      - name: Set Git User Identity
+          persist-credentials: false
+      - name: Compare the tag with the version in setup.py
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          git config --local user.email "lnds-Sysadmins@users.noreply.github.com"
-          git config --local user.name "LNDS-Sysadmins"
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not a release tag (vX.Y.Z)"; exit 1
+          fi
+          declared=$(sed -nE "s/^[[:space:]]*version=['\"]([^'\"]+)['\"].*/\1/p" setup.py | head -n 1)
+          if [ "v$declared" != "$TAG" ]; then
+            echo "::error::setup.py declares version '$declared' but the tag is $TAG"; exit 1
+          fi
 
-      - name: Fetch Latest Tag and Increment Version
-        id: tagging
-        run: |
-          LATEST_TAG=$(git tag --sort=-creatordate | head -n 1)
-          echo "Latest tag: $LATEST_TAG"
-          
-          # Extract Major, Minor, Patch
-          IFS='.' read -r MAJOR MINOR PATCH <<<"${LATEST_TAG//v/}"
-          INCREMENT=${{ github.event.inputs.version }}
-          echo "Updating : $INCREMENT version"
-          
-          case "$INCREMENT" in
-            major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
-            minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
-            patch|*) PATCH=$((PATCH + 1)) ;;
-          esac
-
-          NEW_TAG="v$MAJOR.$MINOR.$PATCH"
-          echo "Pushing this tag: $NEW_TAG"
-          
-          git tag -a "$NEW_TAG" -m "Release $NEW_TAG"
-          git push origin "$NEW_TAG"
-
-          echo "New tag pushed: $NEW_TAG"
-          echo "new_tag=$NEW_TAG" >> $GITHUB_OUTPUT
-
-  publish-release:
+  release:
+    name: Create the GitHub release
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    needs: versioning
+    needs: [ort, version]
+    permissions:
+      contents: write # create the release
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v7
-
-      - name: Install GitHub CLI
-        run: sudo apt-get install -y gh
-
-      - name: Generate and Publish GitHub Release
+      - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
         run: |
-          LATEST_TAG="${{ needs.versioning.outputs.new_tag }}"
-          PREVIOUS_TAG=$(git tag --sort=-creatordate | sed -n '2p')
-
-          echo "Creating GitHub release for $LATEST_TAG from previous release $PREVIOUS_TAG"
-          
-          gh release create "$LATEST_TAG" \
-            --title "Release $LATEST_TAG" \
-            --generate-notes \
-            --notes-start-tag "$PREVIOUS_TAG"
-
-  call-generate-changelog:
-    needs: [versioning, publish-release]
-    uses: ./.github/workflows/generate_changelog.yml
-    with:
-      tag: ${{ needs.versioning.outputs.new_tag }}
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Release $TAG" \
+            --generate-notes
