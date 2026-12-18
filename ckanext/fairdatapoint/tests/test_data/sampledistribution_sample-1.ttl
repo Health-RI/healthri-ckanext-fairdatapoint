@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix adms: <http://www.w3.org/ns/adms#> .
+@prefix health: <http://healthdataportal.eu/ns/health#> .
+@prefix csvw: <http://www.w3.org/ns/csvw#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/sampledistribution/sample-1> a dcat:Distribution ;
+    dcterms:title "Sample title"@en, "Monster titel"@nl ;
+    dcterms:conformsTo <https://example.org/profile/a-fdp-default>, <http://www.example.com/sample_conformsTo1> ;
+    dcat:accessURL <https://example.org/sample> ;
+    dcat:accessService <https://example.org/dataservice/sample-service> ;
+    dcat:byteSize "4096"^^xsd:nonNegativeInteger ;
+    health:retentionPeriod <internalURI:retention0> .
+
+<internalURI:retention0> a dcterms:PeriodOfTime ;
+    dcat:startDate "2022-04-01T00:00:00+00:00"^^xsd:dateTime ;
+    dcat:endDate "2032-03-31T00:00:00+00:00"^^xsd:dateTime .

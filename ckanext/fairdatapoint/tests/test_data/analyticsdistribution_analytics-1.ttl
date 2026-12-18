@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix adms: <http://www.w3.org/ns/adms#> .
+@prefix health: <http://healthdataportal.eu/ns/health#> .
+@prefix csvw: <http://www.w3.org/ns/csvw#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/analyticsdistribution/analytics-1> a dcat:Distribution ;
+    dcterms:title "Analytics title"@en, "Analytiek titel"@nl ;
+    dcat:accessURL <https://example.org/analytics> ;
+    dcat:downloadURL <https://example.org/analytics_download.txt> ;
+    dcat:accessService <internalURI:accessService0> .
+
+<internalURI:accessService0> a dcat:DataService ;
+    dcterms:title "Embedded service"@en ;
+    dcat:endpointURL <https://example.org/embedded-endpoint> ;
+    dcat:contactPoint <internalURI:contactPoint0> .
+
+<internalURI:contactPoint0> a vcard:Kind ;
+    vcard:fn "Embedded service contact" .

@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix adms: <http://www.w3.org/ns/adms#> .
+@prefix health: <http://healthdataportal.eu/ns/health#> .
+@prefix csvw: <http://www.w3.org/ns/csvw#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/variable/vars-1> a csvw:TableGroup ;
+    dcterms:title "Variables"@en ;
+    dcterms:conformsTo <https://example.org/profile/a-fdp-default> ;
+    csvw:table <internalURI:table0> .
+
+<internalURI:table0> a csvw:Table ;
+    dcterms:title "My table"@en ;
+    csvw:url <https://example.org/table.csv> ;
+    csvw:column <internalURI:column0>, <internalURI:column1> .
+
+<internalURI:column0> a csvw:Column ;
+    csvw:name "Col_1" ;
+    csvw:datatype "boolean" .
+
+<internalURI:column1> a csvw:Column ;
+    csvw:name "Col_2" ;
+    csvw:datatype "string" .

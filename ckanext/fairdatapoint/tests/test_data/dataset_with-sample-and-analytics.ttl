@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix adms: <http://www.w3.org/ns/adms#> .
+@prefix health: <http://healthdataportal.eu/ns/health#> .
+@prefix csvw: <http://www.w3.org/ns/csvw#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/dataset/with-sample-and-analytics> a dcat:Dataset ;
+    dcterms:title "Dataset with a sample and analytics" ;
+    dcterms:description "A dataset whose linked parts are separate FDP documents." ;
+    dcterms:accessRights <https://example.org/dataset/with-sample-and-analytics#accessRights> ;
+    dcat:contactPoint <internalURI:contactPoint0> ;
+    dcat:distribution <https://example.org/distribution/plain> ;
+    adms:sample <https://example.org/sampledistribution/sample-1> ;
+    health:analytics <https://example.org/analyticsdistribution/analytics-1> ;
+    health:hasVariables <https://example.org/variable/vars-1> .
+
+<internalURI:contactPoint0> a vcard:Kind ;
+    vcard:fn "Dataset contact" .

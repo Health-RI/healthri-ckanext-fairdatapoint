@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix adms: <http://www.w3.org/ns/adms#> .
+@prefix health: <http://healthdataportal.eu/ns/health#> .
+@prefix csvw: <http://www.w3.org/ns/csvw#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/dataservice/sample-service> a dcat:DataService ;
+    dcterms:title "Sample service"@en, "Monsterdienst"@nl ;
+    dcat:endpointURL <https://example.org/sample-endpoint> ;
+    dcat:endpointDescription <https://example.org/sample-endpoint-description> ;
+    dcterms:conformsTo <https://example.org/profile/a-fdp-default> ;
+    dcterms:publisher <internalURI:publisher0> ;
+    dcat:contactPoint <internalURI:contactPoint0> .
+
+<internalURI:publisher0> a <http://xmlns.com/foaf/0.1/Agent> ;
+    <http://xmlns.com/foaf/0.1/name> "Service publisher"@en .
+
+<internalURI:contactPoint0> a vcard:Kind ;
+    vcard:fn "Service contact" .
