@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import requests_mock
 from pytest_mock import class_mocker, mocker
-from rdflib import DCAT, DCTERMS, RDF, Graph, Literal, Namespace, URIRef
+from rdflib import DCAT, DCTERMS, RDF, BNode, Graph, Literal, Namespace, URIRef
 
 from ckanext.fairdatapoint.harvesters.domain.fair_data_point_record_provider import (
     FairDataPointRecordProvider,
@@ -15,6 +15,8 @@ from ckanext.fairdatapoint.harvesters.domain.fair_data_point_record_provider imp
 
 ADMS = Namespace("http://www.w3.org/ns/adms#")
 HEALTH = Namespace("http://healthdataportal.eu/ns/health#")
+CSVW = Namespace("http://www.w3.org/ns/csvw#")
+VCARD = Namespace("http://www.w3.org/2006/vcard/ns#")
 
 TEST_DATA_DIRECTORY = Path(Path(__file__).parent.resolve(), "test_data")
 
@@ -287,13 +289,16 @@ class TestRecordProvider:
         assert list(g.objects(subject=subject, predicate=DCTERMS.conformsTo)) == []
 
 
-class TestSampleAndAnalyticsDistributions:
-    """A sample (adms:sample) and an analytics distribution are separate FDP documents, like a distribution."""
+class TestLinkedDocuments:
+    """The parts of a dataset that the FDP keeps as documents of their own: samples, analytics, access services, variables."""
 
     GUID = "dataset=https://example.org/dataset/with-sample-and-analytics"
     SAMPLE = URIRef("https://example.org/sampledistribution/sample-1")
     ANALYTICS = URIRef("https://example.org/analyticsdistribution/analytics-1")
     PLAIN = URIRef("https://example.org/distribution/plain")
+    DATASET = URIRef("https://example.org/dataset/with-sample-and-analytics")
+    SERVICE = URIRef("https://example.org/dataservice/sample-service")
+    VARIABLES = URIRef("https://example.org/variable/vars-1")
 
     @pytest.fixture
     def record(self, mocker):
@@ -340,3 +345,57 @@ class TestSampleAndAnalyticsDistributions:
         assert (URIRef("https://example.org/dataset/with-sample-and-analytics"), ADMS.sample, self.SAMPLE) in record
         assert not list(record.predicate_objects(self.SAMPLE))
         assert (self.ANALYTICS, RDF.type, DCAT.Distribution) in record
+
+    def test_the_access_service_of_a_sample_is_described_in_the_record(self, record):
+        assert (self.SAMPLE, DCAT.accessService, self.SERVICE) in record
+        assert (self.SERVICE, RDF.type, DCAT.DataService) in record
+        assert (self.SERVICE, DCAT.endpointURL, URIRef("https://example.org/sample-endpoint")) in record
+        assert (self.SERVICE, DCTERMS.title, Literal("Sample service", lang="en")) in record
+        assert (self.SERVICE, DCTERMS.conformsTo, URIRef("https://example.org/profile/a-fdp-default")) not in record
+
+    def test_the_parts_of_a_document_that_the_fdp_writes_as_internal_nodes_come_along(self, record):
+        publisher = record.value(self.SERVICE, DCTERMS.publisher)
+        assert (publisher, URIRef("http://xmlns.com/foaf/0.1/name"), Literal("Service publisher", lang="en")) in record
+
+        retention = record.value(self.SAMPLE, HEALTH.retentionPeriod)
+        assert (retention, RDF.type, DCTERMS.PeriodOfTime) in record
+        assert record.value(retention, DCAT.endDate) is not None
+
+    def test_an_embedded_access_service_is_copied_with_its_own_parts(self, record):
+        service = record.value(self.ANALYTICS, DCAT.accessService)
+        assert (service, DCAT.endpointURL, URIRef("https://example.org/embedded-endpoint")) in record
+        contact = record.value(service, DCAT.contactPoint)
+        assert record.value(contact, VCARD.fn) == Literal("Embedded service contact")
+
+    def test_the_internal_nodes_of_different_documents_stay_apart(self, record):
+        """Every FDP document numbers its own internal nodes (contactPoint0, publisher0, ...)."""
+        dataset_contact = record.value(self.DATASET, DCAT.contactPoint)
+        service_contact = record.value(self.SERVICE, DCAT.contactPoint)
+        embedded_contact = record.value(record.value(self.ANALYTICS, DCAT.accessService), DCAT.contactPoint)
+
+        assert len({dataset_contact, service_contact, embedded_contact}) == 3
+        assert list(record.objects(dataset_contact, VCARD.fn)) == [Literal("Dataset contact")]
+        assert list(record.objects(service_contact, VCARD.fn)) == [Literal("Service contact")]
+
+    def test_the_variables_are_described_in_the_record(self, record):
+        assert (self.DATASET, HEALTH.hasVariables, self.VARIABLES) in record
+        assert (self.VARIABLES, RDF.type, CSVW.TableGroup) in record
+        assert (self.VARIABLES, DCTERMS.conformsTo, URIRef("https://example.org/profile/a-fdp-default")) not in record
+
+        table = record.value(self.VARIABLES, CSVW.table)
+        assert record.value(table, CSVW.url) == URIRef("https://example.org/table.csv")
+        columns = {str(record.value(column, CSVW.name)) for column in record.objects(table, CSVW.column)}
+        assert columns == {"Col_1", "Col_2"}
+
+    def test_a_document_that_is_linked_twice_is_fetched_once(self, mocker):
+        get_graph = mocker.MagicMock(side_effect=lambda path: get_graph_by_id(str(path)))
+        mocker.patch(
+            "ckanext.fairdatapoint.harvesters.domain.fair_data_point.FairDataPoint.get_graph", new=get_graph
+        )
+        provider = FairDataPointRecordProvider("http://test_end_point.com")
+        provider.get_record_by_id(self.GUID)
+
+        fetched = [str(call.args[0]) for call in get_graph.call_args_list]
+        assert len(fetched) == len(set(fetched))
+        assert str(self.SERVICE) in fetched
+        assert str(self.VARIABLES) in fetched

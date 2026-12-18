@@ -32,7 +32,15 @@ VCARD = Namespace("http://www.w3.org/2006/vcard/ns#")
 # FDP keeps as documents of their own, like the distributions under dcat:distribution.
 DISTRIBUTION_PREDICATES = (DCAT.distribution, ADMS.sample, HEALTH.analytics)
 
+# The FDP writes the blank nodes of a document as IRIs of this scheme (internalURI:publisher0). Every document
+# numbers its own, so the nodes of two documents with the same name are not the same node.
+INTERNAL_URI_SCHEME = "internalURI:"
+
 log = logging.getLogger(__name__)
+
+
+def _is_internal(node: Node) -> bool:
+    return isinstance(node, URIRef) and str(node).startswith(INTERNAL_URI_SCHEME)
 
 
 class FairDataPointRecordProvider:
@@ -76,7 +84,7 @@ class FairDataPointRecordProvider:
     def get_record_by_id(self, guid: str) -> str:
         """
         Return the record at `guid` as Turtle, with the information of its distributions (also its samples and
-        analytics distributions) and contact point merged into it.
+        analytics distributions, and their access services), its variables and its contact point merged into it.
         """
         log.debug(
             "FAIR data point get_record_by_id from {} for {}".format(
@@ -94,15 +102,13 @@ class FairDataPointRecordProvider:
 
         self._remove_fdp_defaults(g, subject_uri)
 
-        # Add information from the distributions, samples and analytics to the graph
-        distribution_uris = []
+        # Add information from the distributions, samples and analytics, and from the variables, to the graph
+        fetched = set()
         for predicate in DISTRIBUTION_PREDICATES:
-            for distribution_uri in g.objects(subject=subject_uri, predicate=predicate):
-                if distribution_uri not in distribution_uris:
-                    distribution_uris.append(distribution_uri)
-
-        for distribution_uri in distribution_uris:
-            self._add_distribution(g, distribution_uri)
+            for distribution_uri in list(g.objects(subject=subject_uri, predicate=predicate)):
+                self._add_document(g, distribution_uri, fetched, follow=(DCAT.accessService,))
+        for variables_uri in list(g.objects(subject=subject_uri, predicate=HEALTH.hasVariables)):
+            self._add_document(g, variables_uri, fetched)
 
         # Look-up contact information
         for contact_point_uri in self.get_values(g, subject_uri, DCAT.contactPoint):
@@ -115,26 +121,55 @@ class FairDataPointRecordProvider:
 
         return result
 
-    def _add_distribution(self, g: Graph, distribution_uri: Node):
+    def _add_document(self, g: Graph, uri: Node, fetched: set, follow: tuple = ()):
         """
-        Merge the document of a distribution (or of a sample or analytics distribution) into `g`.
-        When the document cannot be fetched the link stays a bare reference.
+        Merge the document at `uri` (a distribution, sample, analytics distribution, access service or table
+        group of variables) into `g`: its own properties and the parts of it that the FDP writes as blank nodes.
+        When the document cannot be fetched the link stays a bare reference. A document is fetched once.
+
+        The objects of the `follow` predicates that are not part of the document are documents themselves and
+        are merged the same way.
         """
-        distribution_g = self.fair_data_point.get_graph(distribution_uri)
+        if not isinstance(uri, URIRef) or _is_internal(uri) or uri in fetched:
+            return
+        fetched.add(uri)
 
-        self._remove_fdp_defaults(distribution_g, distribution_uri)
+        document_g = self.fair_data_point.get_graph(uri)
 
-        for predicate in distribution_g.predicates(subject=distribution_uri):
-            for distr_attribute_value in self.get_values(
-                distribution_g, distribution_uri, predicate
-            ):
-                g.add((distribution_uri, predicate, distr_attribute_value))
+        self._remove_fdp_defaults(document_g, uri)
 
-                # If the predicate is accessService, loop through the access service and add its values
-                if predicate == DCAT.accessService:
-                    self._copy_blank_node_recursively(
-                        distribution_g, g, distr_attribute_value
-                    )
+        self._copy_with_internal_nodes(document_g, g, uri)
+
+        for predicate in follow:
+            for linked_uri in list(document_g.objects(subject=uri, predicate=predicate)):
+                if not any(document_g.predicates(subject=linked_uri)):
+                    self._add_document(g, linked_uri, fetched)
+
+    @staticmethod
+    def _copy_with_internal_nodes(source_graph: Graph, target_graph: Graph, subject: URIRef):
+        """
+        Copy the triples of `subject` and of the blank nodes reachable from it. An internal node gets a blank
+        node of its own, so that it cannot merge with an equally named node of another document.
+        """
+        renamed = {}
+
+        def target_of(node: Node) -> Node:
+            if _is_internal(node):
+                return renamed.setdefault(node, BNode())
+            return node
+
+        queue = deque([subject])
+        visited = set()
+        while queue:
+            current = queue.popleft()
+            if current in visited:
+                continue
+            visited.add(current)
+
+            for predicate, obj in source_graph.predicate_objects(subject=current):
+                target_graph.add((target_of(current), predicate, target_of(obj)))
+                if isinstance(obj, BNode) or _is_internal(obj):
+                    queue.append(obj)
 
     def _parse_contact_point(
         self, g: Graph, subject_uri: URIRef, contact_point_uri: URIRef
@@ -190,25 +225,6 @@ class FairDataPointRecordProvider:
             if record:
                 yield record
                 queue.extend(record.children())
-
-    @staticmethod
-    def _copy_blank_node_recursively(
-        source_graph: Graph, target_graph: Graph, node: Node
-    ):
-        """Iteratively copy all triples for a blank node and any nested blank nodes."""
-        queue = deque([node])
-        visited = set()
-
-        while queue:
-            current = queue.popleft()
-            if current in visited:
-                continue
-            visited.add(current)
-
-            for predicate, obj in source_graph.predicate_objects(subject=current):
-                target_graph.add((current, predicate, obj))
-                if isinstance(obj, BNode):
-                    queue.append(obj)
 
     @staticmethod
     def _remove_fdp_defaults(g, subject_uri):
