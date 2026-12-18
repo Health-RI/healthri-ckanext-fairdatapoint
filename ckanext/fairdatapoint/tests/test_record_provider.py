@@ -7,11 +7,14 @@ from pathlib import Path
 import pytest
 import requests_mock
 from pytest_mock import class_mocker, mocker
-from rdflib import DCAT, DCTERMS, Graph, URIRef
+from rdflib import DCAT, DCTERMS, RDF, Graph, Literal, Namespace, URIRef
 
 from ckanext.fairdatapoint.harvesters.domain.fair_data_point_record_provider import (
     FairDataPointRecordProvider,
 )
+
+ADMS = Namespace("http://www.w3.org/ns/adms#")
+HEALTH = Namespace("http://healthdataportal.eu/ns/health#")
 
 TEST_DATA_DIRECTORY = Path(Path(__file__).parent.resolve(), "test_data")
 
@@ -282,3 +285,58 @@ class TestRecordProvider:
         self.fdp_record_provider._remove_fdp_defaults(g, subject)
 
         assert list(g.objects(subject=subject, predicate=DCTERMS.conformsTo)) == []
+
+
+class TestSampleAndAnalyticsDistributions:
+    """A sample (adms:sample) and an analytics distribution are separate FDP documents, like a distribution."""
+
+    GUID = "dataset=https://example.org/dataset/with-sample-and-analytics"
+    SAMPLE = URIRef("https://example.org/sampledistribution/sample-1")
+    ANALYTICS = URIRef("https://example.org/analyticsdistribution/analytics-1")
+    PLAIN = URIRef("https://example.org/distribution/plain")
+
+    @pytest.fixture
+    def record(self, mocker):
+        mocker.patch(
+            "ckanext.fairdatapoint.harvesters.domain.fair_data_point.FairDataPoint.get_graph",
+            new=mocker.MagicMock(side_effect=get_graph_by_id),
+        )
+        provider = FairDataPointRecordProvider("http://test_end_point.com")
+        return Graph().parse(data=provider.get_record_by_id(self.GUID), format="ttl")
+
+    def test_the_sample_is_described_in_the_record(self, record):
+        assert (self.SAMPLE, RDF.type, DCAT.Distribution) in record
+        assert (self.SAMPLE, DCTERMS.title, Literal("Sample title", lang="en")) in record
+        assert (self.SAMPLE, DCAT.accessURL, URIRef("https://example.org/sample")) in record
+
+    def test_the_analytics_is_described_in_the_record(self, record):
+        assert (self.ANALYTICS, RDF.type, DCAT.Distribution) in record
+        assert (self.ANALYTICS, DCTERMS.title, Literal("Analytics title", lang="en")) in record
+        assert (self.ANALYTICS, DCAT.downloadURL, URIRef("https://example.org/analytics_download.txt")) in record
+
+    def test_the_links_from_the_dataset_are_kept(self, record):
+        dataset = URIRef("https://example.org/dataset/with-sample-and-analytics")
+        assert (dataset, ADMS.sample, self.SAMPLE) in record
+        assert (dataset, HEALTH.analytics, self.ANALYTICS) in record
+        assert (dataset, DCAT.distribution, self.PLAIN) in record
+
+    def test_the_fdp_default_profile_is_dropped_from_a_sample_as_from_a_distribution(self, record):
+        assert (self.SAMPLE, DCTERMS.conformsTo, URIRef("https://example.org/profile/a-fdp-default")) not in record
+        assert (self.SAMPLE, DCTERMS.conformsTo, URIRef("http://www.example.com/sample_conformsTo1")) in record
+
+    def test_a_document_that_cannot_be_fetched_leaves_the_link_as_it_is(self, mocker):
+        def get_graph(path):
+            if "sampledistribution" in str(path):
+                return Graph()
+            return get_graph_by_id(str(path))
+
+        mocker.patch(
+            "ckanext.fairdatapoint.harvesters.domain.fair_data_point.FairDataPoint.get_graph",
+            new=mocker.MagicMock(side_effect=get_graph),
+        )
+        provider = FairDataPointRecordProvider("http://test_end_point.com")
+        record = Graph().parse(data=provider.get_record_by_id(self.GUID), format="ttl")
+
+        assert (URIRef("https://example.org/dataset/with-sample-and-analytics"), ADMS.sample, self.SAMPLE) in record
+        assert not list(record.predicate_objects(self.SAMPLE))
+        assert (self.ANALYTICS, RDF.type, DCAT.Distribution) in record

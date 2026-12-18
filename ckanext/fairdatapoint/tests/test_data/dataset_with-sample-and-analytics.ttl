@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix adms: <http://www.w3.org/ns/adms#> .
+@prefix health: <http://healthdataportal.eu/ns/health#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/dataset/with-sample-and-analytics> a dcat:Dataset ;
+    dcterms:title "Dataset with a sample and analytics" ;
+    dcterms:description "A dataset whose sample and analytics distributions are separate FDP documents." ;
+    dcterms:accessRights <https://example.org/dataset/with-sample-and-analytics#accessRights> ;
+    dcat:distribution <https://example.org/distribution/plain> ;
+    adms:sample <https://example.org/sampledistribution/sample-1> ;
+    health:analytics <https://example.org/analyticsdistribution/analytics-1> .

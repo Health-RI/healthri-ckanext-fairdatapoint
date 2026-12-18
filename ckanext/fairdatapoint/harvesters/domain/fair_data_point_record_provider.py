@@ -23,8 +23,14 @@ from ckanext.fairdatapoint.harvesters.domain.graph_to_fdp_record_mapper import (
 )
 from ckanext.fairdatapoint.harvesters.domain.identifier import Identifier
 
+ADMS = Namespace("http://www.w3.org/ns/adms#")
+HEALTH = Namespace("http://healthdataportal.eu/ns/health#")
 LDP = Namespace("http://www.w3.org/ns/ldp#")
 VCARD = Namespace("http://www.w3.org/2006/vcard/ns#")
+
+# The links from a dataset to its distributions. A sample and an analytics distribution are distributions that the
+# FDP keeps as documents of their own, like the distributions under dcat:distribution.
+DISTRIBUTION_PREDICATES = (DCAT.distribution, ADMS.sample, HEALTH.analytics)
 
 log = logging.getLogger(__name__)
 
@@ -69,8 +75,8 @@ class FairDataPointRecordProvider:
 
     def get_record_by_id(self, guid: str) -> str:
         """
-        Return the record at `guid` as Turtle, with the information of its distributions and
-        contact point merged into it.
+        Return the record at `guid` as Turtle, with the information of its distributions (also its samples and
+        analytics distributions) and contact point merged into it.
         """
         log.debug(
             "FAIR data point get_record_by_id from {} for {}".format(
@@ -88,25 +94,15 @@ class FairDataPointRecordProvider:
 
         self._remove_fdp_defaults(g, subject_uri)
 
-        # Add information from distribution to graph
-        for distribution_uri in g.objects(
-            subject=subject_uri, predicate=DCAT.distribution
-        ):
-            distribution_g = self.fair_data_point.get_graph(distribution_uri)
+        # Add information from the distributions, samples and analytics to the graph
+        distribution_uris = []
+        for predicate in DISTRIBUTION_PREDICATES:
+            for distribution_uri in g.objects(subject=subject_uri, predicate=predicate):
+                if distribution_uri not in distribution_uris:
+                    distribution_uris.append(distribution_uri)
 
-            self._remove_fdp_defaults(distribution_g, distribution_uri)
-
-            for predicate in distribution_g.predicates(subject=distribution_uri):
-                for distr_attribute_value in self.get_values(
-                    distribution_g, distribution_uri, predicate
-                ):
-                    g.add((distribution_uri, predicate, distr_attribute_value))
-
-                    # If the predicate is accessService, loop through the access service and add its values
-                    if predicate == DCAT.accessService:
-                        self._copy_blank_node_recursively(
-                            distribution_g, g, distr_attribute_value
-                        )
+        for distribution_uri in distribution_uris:
+            self._add_distribution(g, distribution_uri)
 
         # Look-up contact information
         for contact_point_uri in self.get_values(g, subject_uri, DCAT.contactPoint):
@@ -118,6 +114,27 @@ class FairDataPointRecordProvider:
         result = g.serialize(format="ttl")
 
         return result
+
+    def _add_distribution(self, g: Graph, distribution_uri: Node):
+        """
+        Merge the document of a distribution (or of a sample or analytics distribution) into `g`.
+        When the document cannot be fetched the link stays a bare reference.
+        """
+        distribution_g = self.fair_data_point.get_graph(distribution_uri)
+
+        self._remove_fdp_defaults(distribution_g, distribution_uri)
+
+        for predicate in distribution_g.predicates(subject=distribution_uri):
+            for distr_attribute_value in self.get_values(
+                distribution_g, distribution_uri, predicate
+            ):
+                g.add((distribution_uri, predicate, distr_attribute_value))
+
+                # If the predicate is accessService, loop through the access service and add its values
+                if predicate == DCAT.accessService:
+                    self._copy_blank_node_recursively(
+                        distribution_g, g, distr_attribute_value
+                    )
 
     def _parse_contact_point(
         self, g: Graph, subject_uri: URIRef, contact_point_uri: URIRef

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix adms: <http://www.w3.org/ns/adms#> .
+@prefix health: <http://healthdataportal.eu/ns/health#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/analyticsdistribution/analytics-1> a dcat:Distribution ;
+    dcterms:title "Analytics title"@en, "Analytiek titel"@nl ;
+    dcat:accessURL <https://example.org/analytics> ;
+    dcat:downloadURL <https://example.org/analytics_download.txt> .
