@@ -239,17 +239,19 @@ pytest --ckan-ini=test.ini ckanext/fairdatapoint
 
 CI runs the same command (`.github/workflows/test.yml`).
 
-## Releasing a new version of ckanext-fairdatapoint
+## Releasing
 
-Releases are made by the `Publish release` workflow (`.github/workflows/release.yml`), which is started by hand
-from the Actions tab with a version increment (`major`, `minor` or `patch`):
+Run the `Release` workflow (`.github/workflows/release.yml`) by hand from the Actions tab, on the default branch.
+Choose the part of the version to raise (`bump`: `patch`, `minor` or `major`) and whether to do a dry run
+(`dry_run`: shows the version and publishes nothing).
 
-1. It runs an OSS Review Toolkit scan of the dependencies and stops when that reports issues.
-2. It takes the latest tag (`vMAJOR.MINOR.PATCH`), increments the chosen part and pushes the new tag.
-3. It creates a GitHub release for the new tag with generated release notes.
-4. It opens a pull request (`chore/<tag>`) that adds the release to `CHANGELOG.md`.
+1. It refuses to run unless the `test-summary` check has succeeded on the commit.
+2. It computes the next version from the latest `vX.Y.Z` tag (the first release is 1.0.0).
+3. It writes that version into `pyproject.toml` on a release commit and tags that commit `vX.Y.Z`.
+4. It pushes the tag and creates the GitHub release, with generated notes as the changelog.
 
-The tag is the version of a release. The `version` in `setup.py` is not changed by the workflow and does not follow it.
+The release commit is reachable from the tag only; the default branch is not changed. So the `version = "0.0.0"`
+in `pyproject.toml` is a placeholder that stays as it is. healthri-ckan-docker installs the extension from the tag.
 
 ## Translations
 

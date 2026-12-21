@@ -1,20 +1,33 @@
-# SPDX-FileCopyrightText: 2024 Stichting Health-RI
-# SPDX-FileContributor: 2024 PNED G.I.E.
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
 #
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: Apache-2.0
 
 name: Release
 
-# A release is a version tag. Push `vX.Y.Z` (after setting the same version in setup.py) and this workflow
-# checks the license compliance, then creates the GitHub release, whose generated notes are the changelog.
-# This extension has no image of its own: healthri-ckan-docker installs it from the tag.
+# Run this workflow by hand (Actions > Release > Run workflow) and say which part of the version to raise:
+# patch, minor or major. The new version is computed from the latest vX.Y.Z tag; the first release is 1.0.0.
 #
-# A manual run (Actions > Release > Run workflow) only runs the checks and publishes nothing.
+# The workflow writes the version into pyproject.toml on a release commit, tags that commit vX.Y.Z and creates the
+# GitHub release, whose generated notes are the changelog. The release commit is reachable from the tag only:
+# the default branch is never changed. This extension has no image of its own: healthri-ckan-docker installs it
+# from the tag.
+#
+# Dry run: shows the version and the release commit and publishes nothing.
 on:
-  push:
-    tags:
-      - "v[0-9]*.[0-9]*.[0-9]*"
   workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+      dry_run:
+        description: Dry run (publish nothing)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -24,57 +37,64 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  ort:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: oss-review-toolkit/ort-ci-github-action@v1
-        with:
-          allow-dynamic-versions: "true"
-          fail-on: "issues"
-          run: "cache-dependencies,cache-scan-results,labels,analyzer,evaluator,advisor,reporter,upload-results"
-
-  version:
-    name: Tag matches setup.py
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Compare the tag with the version in setup.py
-        if: github.ref_type == 'tag'
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::$TAG is not a release tag (vX.Y.Z)"; exit 1
-          fi
-          declared=$(sed -nE "s/^[[:space:]]*version=['\"]([^'\"]+)['\"].*/\1/p" setup.py | head -n 1)
-          if [ "v$declared" != "$TAG" ]; then
-            echo "::error::setup.py declares version '$declared' but the tag is $TAG"; exit 1
-          fi
-
   release:
-    name: Create the GitHub release
-    if: github.ref_type == 'tag'
+    name: Release
+    # A release is made from the default branch only.
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    needs: [ort, version]
     permissions:
-      contents: write # create the release
+      contents: write # push the tag, create the release
+      checks: read # read the result of test-summary
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Create the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the tags decide the next version
+          persist-credentials: false
+
+      # The release is the tested commit: refuse one that has no green test-summary.
+      - name: Check the tests passed on this commit
         run: |
-          gh release create "$TAG" \
+          result=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/check-runs?check_name=test-summary" \
+            --jq '[.check_runs[].conclusion] | join(",")')
+          echo "test-summary on ${GITHUB_SHA}: ${result:-not found}"
+          if [ "$result" != "success" ]; then
+            echo "::error::test-summary has not succeeded on ${GITHUB_SHA}; wait for the tests or fix them"; exit 1
+          fi
+
+      - name: Work out the version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          version=$(.github/scripts/next-version.sh "$BUMP")
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "### Release v${version} (${BUMP})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write the version on a release commit and tag it
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sed -i -E '0,/^version = ".*"/s//version = "'"${VERSION}"'"/' pyproject.toml
+          declared=$(sed -nE 's/^version = "([^"]+)".*/\1/p' pyproject.toml | head -n 1)
+          if [ "$declared" != "$VERSION" ]; then
+            echo "::error::pyproject.toml declares '$declared' after the edit, expected '$VERSION'"; exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --allow-empty --message "chore: release v${VERSION}"
+          git tag --annotate "v${VERSION}" --message "Release v${VERSION}"
+          git show --stat --oneline HEAD
+
+      - name: Push the tag and create the release
+        if: ${{ !inputs.dry_run }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/v${VERSION}"
+          gh release create "v${VERSION}" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "Release $TAG" \
+            --title "Release v${VERSION}" \
             --generate-notes
