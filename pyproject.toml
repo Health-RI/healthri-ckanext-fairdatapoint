@@ -13,7 +13,7 @@ name = "ckanext-fairdatapoint"
 version = "0.0.0"
 description = "FAIR Data Point"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "AGPL-3.0-only"
 license-files = ["LICENSES/AGPL-3.0-only.txt"]
 # Civity wrote the original extension (copyright holder in the SPDX headers); Health-RI maintains it now.
@@ -27,7 +27,7 @@ maintainers = [
 keywords = ["CKAN", "FDP", "FAIR"]
 classifiers = [
     "Development Status :: 4 - Beta",
-    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
 ]
 # CKAN extensions do not pin CKAN itself; the CKAN environment provides it.
 dependencies = [
