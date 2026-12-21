@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: 2024 Stichting Health-RI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+[build-system]
+# setuptools (not uv_build) because the ckanext namespace package is declared with pkg_resources in ckanext/__init__.py
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ckanext-fairdatapoint"
+# Placeholder. The release workflow writes the real version (vX.Y.Z from the tag) on the release commit.
+version = "0.0.0"
+description = "FAIR Data Point"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSES/AGPL-3.0-only.txt"]
+# Civity wrote the original extension (copyright holder in the SPDX headers); Health-RI maintains it now.
+authors = [
+    {name = "Health-RI"},
+    {name = "Civity"},
+]
+maintainers = [
+    {name = "Health-RI", email = "servicedesk@health-ri.nl"},
+]
+keywords = ["CKAN", "FDP", "FAIR"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3.10",
+]
+# CKAN extensions do not pin CKAN itself; the CKAN environment provides it.
+dependencies = [
+    "rdflib~=7.6.0",
+    # pkg_resources is imported at runtime by ckanext/__init__.py (namespace package)
+    "setuptools>=44.1.0,<82",
+    "requests~=2.34.2",
+    "certifi>=2026.10.19", # not directly required (comes in through requests), pinned to drop the distrusted emSign ECC Root CA - G3
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest-ckan",
+    "pytest-mock",
+    "requests-mock",
+    "requests>=2.32.4", # not directly required, pinned by Snyk to avoid a vulnerability
+]
+
+[project.urls]
+Homepage = "https://github.com/Health-RI/healthri-ckanext-fairdatapoint"
+Repository = "https://github.com/Health-RI/healthri-ckanext-fairdatapoint"
+Issues = "https://github.com/Health-RI/healthri-ckanext-fairdatapoint/issues"
+Changelog = "https://github.com/Health-RI/healthri-ckanext-fairdatapoint/blob/main/CHANGELOG.md"
+
+# The ckan.plugins, ckan.rdf.profiles and babel.extractors entry points are read by CKAN and by the
+# dcat extension (profiles) and CKAN's babel tooling (extractors). Do not rename them.
+[project.entry-points."ckan.plugins"]
+fairdatapointharvester = "ckanext.fairdatapoint.harvesters:FairDataPointCivityHarvester"
+fairdatapoint = "ckanext.fairdatapoint.plugin:FairdatapointPlugin"
+
+[project.entry-points."ckan.rdf.profiles"]
+fairdatapoint_dcat_ap = "ckanext.fairdatapoint.profiles:FAIRDataPointDCATAPProfile"
+fairdatapoint_additive = "ckanext.fairdatapoint.profiles:FAIRDataPointAdditiveProfile"
+
+[project.entry-points."babel.extractors"]
+ckan = "ckan.lib.extract:extract_ckan"
+
+[tool.setuptools.packages.find]
+exclude = ["contrib", "docs", "tests*"]
+
+[tool.setuptools]
+include-package-data = true
+
+# Same files MANIFEST.in used to include (recursive, under ckanext/fairdatapoint). None of them exists in the
+# repository at the moment (templates, public, fanstatic and i18n only hold .gitignore placeholders), so
+# the wheel has no data files today, as before.
+[tool.setuptools.package-data]
+"ckanext.fairdatapoint" = [
+    "**/*.html",
+    "**/*.json",
+    "**/*.js",
+    "**/*.less",
+    "**/*.css",
+    "**/*.mo",
+    "**/*.yml",
+    "**/*.ini",
+    "**/*.py",
+    "**/*.mako",
+]

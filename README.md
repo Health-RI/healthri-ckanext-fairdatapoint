@@ -21,7 +21,7 @@ The harvester runs in three stages. Each of these stages can be modified.
 
  1. Gather stage. The gather stage uses the FairDataPointRecordProvider (`ckanext/fairdatapoint/harvesters/domain/fair_data_point_record_provider.py`) to create a list of identifiers of the objects which should be included in the harvest. In case of a FAIR data point, this list includes catalogs and datasets. In the future, collections could be added;
  2. Fetch stage. The fetch stage downloads the RDF of each record. The record provider then adds the information of the record's distributions (also its samples, `adms:sample`, and its analytics distributions, `healthdcatap:analytics`, with their `dcat:accessService` documents), of its variables (`healthdcatap:hasVariables`) and of its contact point to the graph, so the import sees one self-contained record;
- 3. Import stage. The import stage does the actual import. How the RDF from the FAIR data point is mapped to CKAN packages and resources is determined by so-called application profiles. In case of a FAIR data point which uses custom fields, a profile must be created. A profile can be defined as a Python class in `ckanext/fairdatapoint/profiles.py`. The new profile must be registered in the `[ckan.rdf.profiles]` section of `setup.py`. Which profile is used for a particular source is determined by the harvester configuration.
+ 3. Import stage. The import stage does the actual import. How the RDF from the FAIR data point is mapped to CKAN packages and resources is determined by so-called application profiles. In case of a FAIR data point which uses custom fields, a profile must be created. A profile can be defined as a Python class in `ckanext/fairdatapoint/profiles.py`. The new profile must be registered in the `[project.entry-points."ckan.rdf.profiles"]` section of `pyproject.toml`. Which profile is used for a particular source is determined by the harvester configuration.
 
 ### Selecting the metadata profile of a source
 
@@ -135,7 +135,6 @@ To install healthri-ckanext-fairdatapoint:
     git clone https://github.com/Health-RI/healthri-ckanext-fairdatapoint.git
     cd healthri-ckanext-fairdatapoint
     pip install -e .
-    pip install -r requirements.txt
 
 3. Add the plugins to the `ckan.plugins` setting in your CKAN config file (by default
    `/etc/ckan/default/ckan.ini`):
@@ -209,8 +208,7 @@ do:
 
     git clone https://github.com/Health-RI/healthri-ckanext-fairdatapoint.git
     cd healthri-ckanext-fairdatapoint
-    pip install -e .
-    pip install -r dev-requirements.txt
+    pip install -e '.[dev]'
 
 Fairdatapoint plugin depends on `ckanext-scheming`, `ckanext-harvest` and `ckanext-dcat` (the
 [Health-RI fork](https://github.com/Health-RI/healthri-ckanext-dcat), not the upstream
@@ -252,6 +250,18 @@ from the Actions tab with a version increment (`major`, `minor` or `patch`):
 4. It opens a pull request (`chore/<tag>`) that adds the release to `CHANGELOG.md`.
 
 The tag is the version of a release. The `version` in `setup.py` is not changed by the workflow and does not follow it.
+
+## Translations
+
+The message catalogue is extracted with the mapping in `babel.cfg`. From the repository root:
+
+```bash
+pybabel extract -F babel.cfg -k "translate isPlural" -c "TRANSLATORS:" -w 80 \
+  --project ckanext-fairdatapoint -o ckanext/fairdatapoint/i18n/ckanext-fairdatapoint.pot .
+pybabel update -i ckanext/fairdatapoint/i18n/ckanext-fairdatapoint.pot \
+  -d ckanext/fairdatapoint/i18n -D ckanext-fairdatapoint --previous
+pybabel compile -d ckanext/fairdatapoint/i18n -D ckanext-fairdatapoint --statistics
+```
 
 ## License
 
