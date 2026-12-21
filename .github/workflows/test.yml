@@ -58,33 +58,32 @@ jobs:
           fetch-depth: 0
       - name: Install requirements (common)
         run: |
-          pip install -r requirements.txt
-          pip install -r dev-requirements.txt
-          pip install -e .
+          pip install uv==0.14.0
+          uv pip install --system -e '.[dev]'
       - name: Setup CKAN extensions (harvest, scheming, dcat, fluent)
         run: |
           # Harvest v1.6.1 from GitHub
           git clone https://github.com/ckan/ckanext-harvest
           cd ckanext-harvest
           git checkout tags/v1.6.1
-          pip install -e .
-          pip install -r requirements.txt
+          uv pip install --system -e .
+          uv pip install --system -r requirements.txt
           cd ..
 
           # Scheming release 3.1.0
-          pip install -e 'ckanext-scheming[requirements] @ git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0'
+          uv pip install --system -e 'ckanext-scheming[requirements] @ git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0'
 
-          # DCAT extension maintained by Health-RI. Bump the ref to the v1.0.0 release once it is published.
-          pip install -e 'git+https://github.com/Health-RI/healthri-ckanext-dcat.git@upstream/v2.6.1#egg=ckanext-dcat'
-          if [ -f "${PIP_SRC}/ckanext-dcat/requirements.txt" ]; then
-            pip install -r "${PIP_SRC}/ckanext-dcat/requirements.txt"
-          fi
+          # DCAT extension: Health-RI fork, release v1.0.0. Its requirements come with the package.
+          uv pip install --system 'ckanext-dcat @ git+https://github.com/Health-RI/healthri-ckanext-dcat.git@v1.0.0'
 
-          # Fluent extension
-          pip install -e 'git+https://github.com/ckan/ckanext-fluent.git#egg=ckanext-fluent'
-          if [ -f "${PIP_SRC}/ckanext-fluent/requirements.txt" ]; then
-            pip install -r "${PIP_SRC}/ckanext-fluent/requirements.txt"
+          # Fluent extension (latest, from GitHub)
+          git clone https://github.com/ckan/ckanext-fluent
+          cd ckanext-fluent
+          uv pip install --system -e .
+          if [ -f requirements.txt ]; then
+            uv pip install --system -r requirements.txt
           fi
+          cd ..
       - name: Setup extension
         run: |
           sed -i -e 's/use = config:.*/use = config:\/srv\/app\/src\/ckan\/test-core.ini/' test.ini
