@@ -71,10 +71,12 @@ jobs:
           cd ..
 
           # Scheming release 3.1.0
-          uv pip install --system -e 'ckanext-scheming[requirements] @ git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0'
+          uv pip install --system 'ckanext-scheming @ git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0'
 
-          # DCAT extension: Health-RI fork, release v1.0.0. Its requirements come with the package.
-          uv pip install --system 'ckanext-dcat @ git+https://github.com/Health-RI/healthri-ckanext-dcat.git@v1.0.0'
+          # DCAT extension: Health-RI fork, release v1.0.0, installed editable from a clone (uv cannot install a git
+          # URL editable, and a plain install does not import next to CKAN 2.11). Its requirements come with it.
+          git clone --depth 1 --branch v1.0.0 https://github.com/Health-RI/healthri-ckanext-dcat.git
+          uv pip install --system -e ckanext-dcat
 
           # Fluent extension (latest, from GitHub)
           git clone https://github.com/ckan/ckanext-fluent
