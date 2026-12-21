@@ -70,8 +70,9 @@ jobs:
           uv pip install --system -r requirements.txt
           cd ..
 
-          # Scheming release 3.1.0
-          uv pip install --system 'ckanext-scheming @ git+https://github.com/ckan/ckanext-scheming.git@release-3.1.0'
+          # Scheming at the commit the production image pins (ckan/Dockerfile of healthri-ckan-docker), not release 3.1.0:
+          # the nested repeating subfields of the R8 variables need what came after it.
+          uv pip install --system 'ckanext-scheming @ git+https://github.com/ckan/ckanext-scheming.git@ea79dc58bf1b0019e4336c5d2c2925aa9d7f39ed'
 
           # DCAT extension: Health-RI fork, release v1.0.0, installed editable from a clone (uv cannot install a git
           # URL editable, and a plain install does not import next to CKAN 2.11). Its requirements come with it.
@@ -83,7 +84,9 @@ jobs:
           cd ckanext-fluent
           uv pip install --system -e .
           if [ -f requirements.txt ]; then
-            uv pip install --system -r requirements.txt
+            # Fluent's requirements name scheming as an editable git URL, which uv refuses; scheming is installed above.
+            grep -v 'ckanext-scheming' requirements.txt > "$RUNNER_TEMP/fluent-requirements.txt" || true
+            uv pip install --system -r "$RUNNER_TEMP/fluent-requirements.txt"
           fi
           cd ..
       - name: Setup extension
