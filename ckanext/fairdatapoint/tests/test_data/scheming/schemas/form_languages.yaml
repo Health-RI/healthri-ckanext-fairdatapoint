@@ -6,7 +6,7 @@
 scheming_version: 2
 dataset_type: dataset
 about: A dataset schema that offers a form in English, Dutch and German
-about_url: https://github.com/GenomicDataInfrastructure/gdi-userportal-ckanext-fairdatapoint
+about_url: https://github.com/Health-RI/healthri-ckanext-fairdatapoint
 
 form_languages: [en, nl, de]
 
