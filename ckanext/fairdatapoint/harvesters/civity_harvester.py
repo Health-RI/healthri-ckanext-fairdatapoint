@@ -18,7 +18,9 @@ import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 
 from ckanext.dcat.harvesters.base import DCATHarvester
+from ckanext.dcat.harvesters.guard import guard_fetch, guard_gather, guard_import
 from ckanext.dcat.harvesters.invalid_values import call_dropping_invalid_values
+from ckanext.dcat.problems import DISTRIBUTION, messages_for_drops
 # The key of the source configuration and how it is read are those of the DCAT RDF harvester: one setting
 # means the same in every harvester of the deployment. FDP drops a value on a create only (see import_stage).
 from ckanext.dcat.harvesters.rdf import DROP_INVALID_VALUES_KEY as DROP_INVALID_VALUES  # noqa: F401
@@ -80,6 +82,7 @@ class CivityHarvester(HarvesterBase):
     def setup_record_to_package_converter(self, harvest_url, harvest_config_dict):
         pass
 
+    @guard_gather
     def gather_stage(self, harvest_job):
         """
         The gather stage will receive a HarvestJob object and will be
@@ -182,6 +185,7 @@ class CivityHarvester(HarvesterBase):
 
         return result
 
+    @guard_fetch
     def fetch_stage(self, harvest_object):
         """
         The fetch stage will receive a HarvestObject object and will be
@@ -266,6 +270,7 @@ class CivityHarvester(HarvesterBase):
 
         return result
 
+    @guard_import
     def import_stage(self, harvest_object):
         """
         The import stage will receive a HarvestObject object and will be
@@ -606,18 +611,18 @@ class CivityHarvester(HarvesterBase):
             try:
                 if drop_invalid_values and is_create:
                     # CKAN rolls back on a validation error, so a create redoes the bookkeeping.
-                    result, warning = call_dropping_invalid_values(
+                    result, dropped = call_dropping_invalid_values(
                         toolkit.get_action(action),
                         context,
                         package_dict,
                         before_retry=save_reference,
                     )
                 else:
-                    result, warning = toolkit.get_action(action)(context.copy(), package_dict), None
-                if warning:
-                    # At once: the package is committed by now, and a later step that fails must not
-                    # take the note that it was stored without a value with it.
-                    self._save_object_error(warning, harvest_object, "Import")
+                    result, dropped = toolkit.get_action(action)(context.copy(), package_dict), []
+                # At once: the package is committed by now, and a later step that fails must not take the
+                # note that a value was left out with it. One error per value, on the property it was lost from.
+                for message in messages_for_drops(dropped, package_dict):
+                    self._save_object_error(message, harvest_object, "Import")
                 log.info(
                     "Successful [%s] for package with id [%s]", create_or_update, result
                 )
@@ -701,15 +706,15 @@ class CivityHarvester(HarvesterBase):
             resource_dict["package_id"] = package_id
             try:
                 if drop_invalid_values:
-                    resource_dict, warning = call_dropping_invalid_values(
+                    resource_dict, dropped = call_dropping_invalid_values(
                         toolkit.get_action("resource_create"), context, resource_dict
                     )
                 else:
-                    resource_dict, warning = toolkit.get_action("resource_create")(context.copy(), resource_dict), None
-                if warning:
-                    self._save_object_error(
-                        "%s (resource %s)" % (warning, resource_label), harvest_object, "Import"
-                    )
+                    resource_dict, dropped = toolkit.get_action("resource_create")(context.copy(), resource_dict), []
+                for message in messages_for_drops(
+                    dropped, {"title": package_title}, kind=DISTRIBUTION, locator=resource_label
+                ):
+                    self._save_object_error(message, harvest_object, "Import")
                 log.info(
                     "Created resource with id [%s]",
                     resource_dict.get("id", "NO ID Found"),

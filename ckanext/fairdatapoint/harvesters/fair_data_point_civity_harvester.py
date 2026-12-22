@@ -14,6 +14,7 @@ from ckanext.dcat.metadata_profiles import (
     enabled_profiles,
     installed_rdf_profiles,
 )
+from ckanext.dcat.harvesters.guard import guard_gather
 from ckanext.fairdatapoint.harvesters.civity_harvester import (
     DROP_INVALID_VALUES,
     CivityHarvester,
@@ -109,6 +110,7 @@ class FairDataPointCivityHarvester(CivityHarvester):
 
         return config
 
+    @guard_gather
     def gather_stage(self, harvest_job):
         source = harvest_job.source
         try:
