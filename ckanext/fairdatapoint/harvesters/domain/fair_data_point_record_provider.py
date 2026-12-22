@@ -208,9 +208,13 @@ class FairDataPointRecordProvider:
         for value in graph.objects(subject=subject_uri, predicate=predicate_uri):
             yield value
 
-    def _map_record(self, url: str):
+    def _map_record(self, url: str, root: bool = False):
         mapper = GraphToFdpRecordMapper(url)
         graph = self.fair_data_point.get_graph(url)
+        if root and graph is not None and len(graph) == 0:
+            # An unreachable or non-RDF end point gives an empty graph, which the mapper turns into a record with
+            # nothing in it: the gather would list no records and end ok. Raised, the gather records the error.
+            raise ValueError(f"The FAIR Data Point at {url} gave no record: it is unreachable or not RDF")
         return mapper.map(graph)
 
     def _breadth_first_search_records(self, start_url: str):
@@ -221,7 +225,7 @@ class FairDataPointRecordProvider:
             if url in visited:
                 continue
             visited.add(url)
-            record = self._map_record(url)
+            record = self._map_record(url, root=url == start_url)
             if record:
                 yield record
                 queue.extend(record.children())

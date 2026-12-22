@@ -133,6 +133,15 @@ class TestRecordProvider:
             fdp_get_graph.return_value = None
             self.fdp_record_provider.get_record_ids()
 
+    def test_get_record_ids_raises_when_the_end_point_gives_no_record(self, mocker):
+        # An unreachable end point gives an empty graph, not None: the gather must still fail, not list nothing
+        mocker.patch(
+            "ckanext.fairdatapoint.harvesters.domain.fair_data_point.FairDataPoint.get_graph",
+            return_value=Graph(),
+        )
+        with pytest.raises(ValueError, match="gave no record"):
+            self.fdp_record_provider.get_record_ids()
+
     def test_get_record_by_id(self, mocker):
         """A dataset with no distributions"""
         fdp_get_graph = mocker.MagicMock(name="get_data")
