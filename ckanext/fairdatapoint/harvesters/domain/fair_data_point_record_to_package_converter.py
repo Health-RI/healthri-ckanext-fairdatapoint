@@ -21,12 +21,15 @@ class FairDataPointRecordToPackageConverter:
         self.profile = profile
 
     def record_to_package(
-        self, guid: str, record: str, series_mapping=None
+        self, guid: str, record: str, series_mapping=None, problems=None
     ) -> Optional[Dict[str, Any]]:
         chain = self.profile.split() if isinstance(self.profile, str) else list(self.profile)
         # A value that is not an integer where one is expected is kept, so that the import can leave it out of the
         # dataset and report it (ckanext.dcat.harvesters.invalid_values) instead of losing it unnoticed.
         parser = FairDataPointRDFParser(profiles=chain, keep_invalid_values=True)
+        if problems is not None:
+            # What the profiles did not read of this record: the caller saves it on the harvest object
+            parser.problems = problems
 
         try:
             parser.parse(record, _format="ttl")

@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from ckanext.dcat.harvesters.base import DCATHarvester
 from ckanext.dcat.harvesters.guard import guard_fetch, guard_gather, guard_import
 from ckanext.dcat.harvesters.invalid_values import call_dropping_invalid_values
-from ckanext.dcat.problems import DISTRIBUTION, messages_for_drops
+from ckanext.dcat.problems import DISTRIBUTION, messages_for_drops, messages_for_parse_problems, object_error_messages
 # The key of the source configuration and how it is read are those of the DCAT RDF harvester: one setting
 # means the same in every harvester of the deployment. FDP drops a value on a create only (see import_stage).
 from ckanext.dcat.harvesters.rdf import DROP_INVALID_VALUES_KEY as DROP_INVALID_VALUES  # noqa: F401
@@ -345,6 +345,7 @@ class CivityHarvester(HarvesterBase):
             # Label caches of this harvest job are scoped to it, see run_scope
             start_run(harvest_object.harvest_job_id)
 
+            problems = []
             if datatype == "dataset":
                 # Build mapping from dataseries GUID to package ID for the active dataset_series this source
                 # imported: a dataset is linked to the series of its own source only
@@ -359,12 +360,15 @@ class CivityHarvester(HarvesterBase):
                     .all()
                 series_mapping = {guid: {"id": series_id} for guid, series_id in series_results}
                 package_dict = self.record_to_package_converter.record_to_package(
-                    harvest_object.guid, str(harvest_object.content), series_mapping=series_mapping
+                    harvest_object.guid, str(harvest_object.content), series_mapping=series_mapping, problems=problems
                 )
             else:
                 package_dict = self.record_to_package_converter.record_to_package(
-                    harvest_object.guid, str(harvest_object.content)
+                    harvest_object.guid, str(harvest_object.content), problems=problems
                 )
+            if package_dict:
+                for message in object_error_messages(messages_for_parse_problems(problems, package_dict)):
+                    self._save_object_error(message, harvest_object, "Import")
             if not package_dict:
                 raise CivityHarvesterException("The record holds no {0}".format(datatype))
             package_dict.setdefault("extras", []).append({"key": "guid", "value": identifier_harvest_object.get_id_value()})
@@ -621,7 +625,7 @@ class CivityHarvester(HarvesterBase):
                     result, dropped = toolkit.get_action(action)(context.copy(), package_dict), []
                 # At once: the package is committed by now, and a later step that fails must not take the
                 # note that a value was left out with it. One error per value, on the property it was lost from.
-                for message in messages_for_drops(dropped, package_dict):
+                for message in object_error_messages(messages_for_drops(dropped, package_dict)):
                     self._save_object_error(message, harvest_object, "Import")
                 log.info(
                     "Successful [%s] for package with id [%s]", create_or_update, result
@@ -711,8 +715,8 @@ class CivityHarvester(HarvesterBase):
                     )
                 else:
                     resource_dict, dropped = toolkit.get_action("resource_create")(context.copy(), resource_dict), []
-                for message in messages_for_drops(
-                    dropped, {"title": package_title}, kind=DISTRIBUTION, locator=resource_label
+                for message in object_error_messages(
+                    messages_for_drops(dropped, {"title": package_title}, kind=DISTRIBUTION, locator=resource_label)
                 ):
                     self._save_object_error(message, harvest_object, "Import")
                 log.info(
