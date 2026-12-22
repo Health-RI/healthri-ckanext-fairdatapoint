@@ -76,7 +76,7 @@ jobs:
 
           # DCAT extension: Health-RI fork, release v1.0.0, installed editable from a clone (uv cannot install a git
           # URL editable, and a plain install does not import next to CKAN 2.11). Its requirements come with it.
-          git clone --depth 1 --branch v1.0.0 https://github.com/Health-RI/healthri-ckanext-dcat.git ckanext-dcat
+          git clone --depth 1 --branch v1.0.1 https://github.com/Health-RI/healthri-ckanext-dcat.git ckanext-dcat
           uv pip install --system -e ckanext-dcat
 
           # Fluent extension (latest, from GitHub)
