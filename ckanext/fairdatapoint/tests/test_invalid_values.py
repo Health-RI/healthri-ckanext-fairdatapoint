@@ -26,7 +26,8 @@ MODULE = "ckanext.fairdatapoint.harvesters.civity_harvester"
 CONVERTER_MODULE = "ckanext.fairdatapoint.harvesters.domain.fair_data_point_record_to_package_converter"
 DATASET = "dataset=https://fdp.example.org/dataset/1"
 DATASERIES = "dataseries=https://fdp.example.org/series/1"
-BAD_NUMBER = "number_of_records = 'lots'"
+# the message of a dropped value names the property and the reason: <dataset> | <kind> <name> | property <field> | <reason>
+BAD_NUMBER = "property number_of_records | Invalid integer (value lots)"
 DROPS = '{"drop_invalid_values": true}'
 
 
@@ -217,7 +218,7 @@ def test_a_resource_with_an_invalid_value_is_created_without_it_and_the_resource
 
     assert ok is True
     assert created == [{"name": "Extract", "package_id": "pkg-id"}]
-    assert "(resource Extract)" in harvester._save_object_error.call_args[0][0]
+    assert "distribution Extract | " + BAD_NUMBER in harvester._save_object_error.call_args[0][0]
 
 
 def test_a_resource_with_an_invalid_value_fails_the_import_unless_the_source_asks_otherwise(harvester):
@@ -238,7 +239,7 @@ def test_a_resource_without_a_name_is_named_by_its_id(harvester):
     with _patch_get_action(_rejects_a_bad_number([], returns=lambda data: dict(data))):
         harvester._create_resources([resource], "pkg-id", "T", {"user": "u"}, MagicMock(), drop_invalid_values=True)
 
-    assert "(resource res-1)" in harvester._save_object_error.call_args[0][0]
+    assert "distribution res-1 | " + BAD_NUMBER in harvester._save_object_error.call_args[0][0]
 
 
 def test_a_resource_that_still_fails_fails_the_import_of_its_dataset(harvester):
