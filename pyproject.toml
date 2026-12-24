@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ckanext-fairdatapoint"
 # Placeholder. The release workflow writes the real version (vX.Y.Z from the tag) on the release commit.
-version = "0.0.0"
+version = "1.0.2"
 description = "FAIR Data Point"
 readme = "README.md"
 requires-python = ">=3.11"
