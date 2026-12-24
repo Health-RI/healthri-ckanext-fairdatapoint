@@ -319,7 +319,7 @@ def test_import_stage_dataset_links_to_existing_series(configurable_harvester, h
     harvester._create_or_update_package = MagicMock(return_value="pkg-123")
 
     with patch("ckanext.fairdatapoint.harvesters.civity_harvester.model.Session") as mock_session, \
-         patch("ckanext.fairdatapoint.harvesters.civity_harvester.toolkit.get_action") as mock_get_action:
+         patch("ckanext.fairdatapoint.harvesters.civity_harvester.toolkit.get_action"):
         # Every step of the query hands the same mock on, so the mapping does not depend on how long the chain
         # is: a chain the mock does not know would answer with an empty mock and an empty mapping.
         mock_query = MagicMock()

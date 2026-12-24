@@ -4,7 +4,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 """Tests for plugin.py."""
-import ckanext.fairdatapoint.plugin as plugin
 
 def test_plugin():
     pass

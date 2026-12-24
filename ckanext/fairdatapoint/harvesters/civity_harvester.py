@@ -3,6 +3,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-only
 
+from sqlalchemy import true
 import cgitb
 import json
 import logging
@@ -258,7 +259,7 @@ class CivityHarvester(HarvesterBase):
 
             except (
                 Exception
-            ) as e:  # Broad exception because of unpredictability of Exceptions
+            ):  # Broad exception because of unpredictability of Exceptions
                 self._save_object_error(
                     "Error getting the record with identifier [%s] from record provider"
                     % identifier,
@@ -499,7 +500,7 @@ class CivityHarvester(HarvesterBase):
         model.Session.query(HarvestObject).filter(
             HarvestObject.guid == harvest_object.guid,
             HarvestObject.harvest_source_id == harvest_object.harvest_source_id,
-            HarvestObject.current == True,
+            HarvestObject.current == true(),
             HarvestObject.id != harvest_object.id
         ).update({"current": False}, synchronize_session=False)
 
@@ -757,7 +758,7 @@ class CivityHarvester(HarvesterBase):
         """
         query = (
             model.Session.query(HarvestObject.guid, HarvestObject.package_id)
-            .filter(HarvestObject.current == True)
+            .filter(HarvestObject.current == true())
             .filter(HarvestObject.harvest_source_id == harvest_job.source.id)
         )
 

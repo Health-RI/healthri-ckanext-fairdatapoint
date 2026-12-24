@@ -4,13 +4,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 import logging
 import re
-import urllib.parse
 from typing import Dict, List
 
 from rdflib import Namespace, URIRef
 
 from ckanext.dcat.profiles import EuropeanHealthDCATAPProfile, RDFProfile
-from ckanext.fairdatapoint.labels import PACKAGE_REPLACE_FIELDS, resolve_labels
+from ckanext.fairdatapoint.labels import resolve_labels
 
 log = logging.getLogger(__name__)
 

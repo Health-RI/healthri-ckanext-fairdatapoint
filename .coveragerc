@@ -4,6 +4,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 
+[run]
+relative_files = True
+
 [report]
 omit =
     */site-packages/*

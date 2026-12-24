@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 import pytest
-from pytest_mock import mocker
 from rdflib import Graph
 from rdflib.compare import to_isomorphic
 from rdflib.exceptions import ParserError
