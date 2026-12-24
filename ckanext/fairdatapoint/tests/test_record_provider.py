@@ -6,8 +6,7 @@ from pathlib import Path
 
 import pytest
 import requests_mock
-from pytest_mock import class_mocker, mocker
-from rdflib import DCAT, DCTERMS, RDF, BNode, Graph, Literal, Namespace, URIRef
+from rdflib import DCAT, DCTERMS, RDF, Graph, Literal, Namespace, URIRef
 
 from ckanext.fairdatapoint.harvesters.domain.fair_data_point_record_provider import (
     FairDataPointRecordProvider,

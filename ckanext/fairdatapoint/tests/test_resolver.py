@@ -21,7 +21,6 @@ from ckanext.fairdatapoint.resolver import (
 
     _canonicalize_wikidata_uri,
 )
-from ckanext.fairdatapoint import resolver as resolver_module
 from ckanext.fairdatapoint import run_scope
 
 TEST_DATA_DIRECTORY = Path(Path(__file__).parent.resolve(), "test_data")
@@ -114,7 +113,6 @@ class TestGenericResolverClass:
 
     def test_load_graph_skips_already_skipped_uri(self):
         """If URI is in SKIP_URIS, load_graph should return immediately without parsing"""
-        from ckanext.fairdatapoint.resolver import SKIP_URIS
 
         resolver = resolvable_label_resolver()
         # Seed the resolver with a small graph so we can check object identity
@@ -178,7 +176,7 @@ class TestGenericResolverClass:
         test_uri = "http://purl.bioontology.org/ontology/INVALID/999999"
         
         # Call load_graph - should handle the error gracefully
-        result_graph = resolver.load_graph(test_uri)
+        resolver.load_graph(test_uri)
         
         # Verify the URI is added to SKIP_URIS after failure
         from ckanext.fairdatapoint.resolver import SKIP_URIS
@@ -388,7 +386,7 @@ class TestGenericResolverClass:
         mock_requests_get.return_value = mock_response
         
         test_uri = "http://example.com/invalid"
-        result_graph = resolver.load_graph(test_uri)
+        resolver.load_graph(test_uri)
         
         # Verify the request was made
         assert mock_requests_get.call_count >= 1
@@ -515,7 +513,7 @@ class TestWikidataURIHandling:
         mock_requests_get.return_value = mock_response
         
         test_uri = "http://www.wikidata.org/wiki/P31"
-        result_graph = resolver.load_graph(test_uri)
+        resolver.load_graph(test_uri)
         
         # Verify the correct endpoint with Property ID
         mock_requests_get.assert_called_once()
