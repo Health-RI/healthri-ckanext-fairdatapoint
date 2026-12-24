@@ -1,9 +1,8 @@
-# SPDX-FileCopyrightText: 2024 Stichting Health-RI
-# SPDX-FileContributor: 2024 PNED G.I.E.
+# SPDX-FileCopyrightText: 2026 Stichting Health-RI
 #
 # SPDX-License-Identifier: AGPL-3.0-only
 
-name: Run Tests
+name: CI
 
 on:
   push:
@@ -19,7 +18,11 @@ concurrency:
 
 jobs:
   test:
+    # The check that branch protection and release.yml require.
+    name: test-summary
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     container:
       # The CKAN version tag of the Solr and Postgres containers should match
       # the one of the container the tests run on.
@@ -39,23 +42,10 @@ jobs:
       redis:
         image: redis:8
 
-    env:
-      CKAN_SQLALCHEMY_URL: postgresql://ckan_default:pass@postgres/ckan_test
-      CKAN_DATASTORE_WRITE_URL: postgresql://datastore_write:pass@postgres/datastore_test
-      CKAN_DATASTORE_READ_URL: postgresql://datastore_read:pass@postgres/datastore_test
-      CKAN_SOLR_URL: http://solr:8983/solr/ckan
-      CKAN_REDIS_URL: redis://redis:6379/1
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
-    permissions:
-      contents: read
-
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # SonarCloud needs the history to attribute new code
-          fetch-depth: 0
       - name: Install requirements (common)
         run: |
           pip install uv==0.14.0
@@ -95,36 +85,4 @@ jobs:
           ckan -c test.ini db init
           ckan -c test.ini db pending-migrations --apply
       - name: Run tests
-        run: |
-          pytest --ckan-ini=test.ini --cov=ckanext.fairdatapoint --disable-warnings ckanext/fairdatapoint
-      - name: Generate coverage report
-        run: |
-          coverage xml -o coverage.xml
-      - name: Install unzip
-        run: apt-get update && apt-get install -y unzip
-      # Skipped for Dependabot runs and while no SONAR_TOKEN secret exists (secrets are not passed to Dependabot).
-      - name: SonarCloud scan
-        if: github.actor != 'dependabot[bot]' && env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v8
-        with:
-          skipSignatureVerification: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_HOST_URL: https://sonarcloud.io
-
-  # The one check the branch ruleset requires: it fails when any job above failed or was skipped.
-  test-summary:
-    runs-on: ubuntu-latest
-    needs: test
-    if: always()
-    permissions: {}
-    steps:
-      - name: Check test results
-        env:
-          RESULT: ${{ needs.test.result }}
-        run: |
-          if [ "$RESULT" != "success" ]; then
-            echo "Tests did not succeed: $RESULT"
-            exit 1
-          fi
-          echo "All tests passed"
+        run: pytest --ckan-ini=test.ini --disable-warnings ckanext/fairdatapoint

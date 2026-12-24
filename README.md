@@ -5,7 +5,7 @@ SPDX-FileContributor: 2024 Stichting Health-RI
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-[![Tests](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/test.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/test.yml)
+[![Tests](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/ci.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/ci.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Health-RI_healthri-ckanext-fairdatapoint&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Health-RI_healthri-ckanext-fairdatapoint)
 [![Release](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/release.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/release.yml)
 [![GitHub contributors](https://img.shields.io/github/contributors/Health-RI/healthri-ckanext-fairdatapoint)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/graphs/contributors)
@@ -223,7 +223,7 @@ pip install -r "${PIP_SRC:-$VIRTUAL_ENV/src}/ckanext-dcat/requirements.txt"
 
 The tests of CI also install `ckanext-fluent` (the latest version, from GitHub, with its `requirements.txt`).
 
-These are the versions that the tests of CI install (`.github/workflows/test.yml`); take them from there if they
+These are the versions that the tests of CI install (`.github/workflows/ci.yml`); take them from there if they
 have moved on. The metadata profiles described above need a release of the dcat fork that has them.
 
 ## Tests
@@ -237,7 +237,7 @@ requirements installed:
 pytest --ckan-ini=test.ini ckanext/fairdatapoint
 ```
 
-CI runs the same command (`.github/workflows/test.yml`).
+CI runs the same command (`.github/workflows/ci.yml`).
 
 ## Releasing
 
