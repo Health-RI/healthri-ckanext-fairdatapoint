@@ -6,6 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 -->
 
 [![Tests](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/ci.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/ci.yml)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Health-RI_healthri-ckanext-fairdatapoint&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Health-RI_healthri-ckanext-fairdatapoint)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Health-RI_healthri-ckanext-fairdatapoint&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Health-RI_healthri-ckanext-fairdatapoint)
 [![Release](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/release.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/actions/workflows/release.yml)
 [![GitHub contributors](https://img.shields.io/github/contributors/Health-RI/healthri-ckanext-fairdatapoint)](https://github.com/Health-RI/healthri-ckanext-fairdatapoint/graphs/contributors)
